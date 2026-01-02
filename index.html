@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Mini r/place</title>
+
+<style>
+body {
+  font-family: Arial;
+  background: #f4f4f4;
+  padding: 10px;
+}
+
+#info {
+  margin-bottom: 10px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(40, 15px);
+  width: max-content;
+}
+
+.pixel {
+  width: 15px;
+  height: 15px;
+  border: 1px solid #ddd;
+  cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<h2>🎨 Mini r/place</h2>
+
+<div id="info">
+  👤 Kullanıcı: <b id="usernameText"></b><br>
+  ⏱️ Bekleme: <span id="cooldown">Hazır</span><br><br>
+  🎨 Renk:
+  <input type="color" id="colorPicker" value="#ff0000">
+</div>
+
+<p>
+<b>Kurallar:</b><br>
+• 1 piksel boyadıktan sonra 60 saniye beklenir<br>
+• Herkes aynı tuvali görür<br>
+• Saçma şeyler serbest 😄
+</p>
+
+<div class="grid" id="grid"></div>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<script>
+// 🔥 FIREBASE AYARLARI (SENİN VERDİĞİN)
+const firebaseConfig = {
+  apiKey: "AIzaSyBzAWSS0yxsGg3wdYfF6R7HlfeuvGce5NQ",
+  authDomain: "rlx-pixel.firebaseapp.com",
+  projectId: "rlx-pixel",
+  storageBucket: "rlx-pixel.firebasestorage.app",
+  messagingSenderId: "194350120994",
+  appId: "1:194350120994:web:5586243f0396ec6b080a7b"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// 👤 Kullanıcı adı
+let username = localStorage.getItem("username");
+if (!username) {
+  username = prompt("Kullanıcı adını gir:");
+  localStorage.setItem("username", username);
+}
+document.getElementById("usernameText").innerText = username;
+
+// ⏱️ Bekleme süresi
+const COOLDOWN_TIME = 60000;
+let lastPaint = localStorage.getItem("lastPaint") || 0;
+
+// 🎨 Grid
+const grid = document.getElementById("grid");
+const colorPicker = document.getElementById("colorPicker");
+
+for (let i = 0; i < 1600; i++) {
+  const pixel = document.createElement("div");
+  pixel.className = "pixel";
+
+  pixel.onclick = () => {
+    const now = Date.now();
+    if (now - lastPaint < COOLDOWN_TIME) {
+      alert("Bekleme süresi dolmadı!");
+      return;
+    }
+
+    const color = colorPicker.value;
+    db.collection("pixels").doc(i.toString()).set({
+      color: color,
+      user: username
+    });
+
+    lastPaint = now;
+    localStorage.setItem("lastPaint", now);
+  };
+
+  db.collection("pixels").doc(i.toString()).onSnapshot(doc => {
+    if (doc.exists) {
+      pixel.style.background = doc.data().color;
+    }
+  });
+
+  grid.appendChild(pixel);
+}
+
+// ⏱️ Geri sayım
+setInterval(() => {
+  const diff = Date.now() - lastPaint;
+  const cd = document.getElementById("cooldown");
+
+  if (diff >= COOLDOWN_TIME) {
+    cd.innerText = "Hazır";
+  } else {
+    cd.innerText = Math.ceil((COOLDOWN_TIME - diff) / 1000) + " sn";
+  }
+}, 1000);
+
+</script>
+
+</body>
+</html>
